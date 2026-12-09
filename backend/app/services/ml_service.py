@@ -3,9 +3,13 @@ import json
 import logging
 import datetime
 import numpy as np
-import pandas as pd
 import joblib
 from typing import Dict, Any, List, Optional
+
+try:
+    import pandas as pd
+except ImportError:
+    pd = None
 
 logger = logging.getLogger("trafficintel.ml")
 
@@ -55,7 +59,7 @@ load_model_artifacts()
 
 CLASS_NAMES = ["LOW", "MODERATE", "HIGH"]
 
-def extract_features(target_time: datetime.datetime, temp_c: float, precip_mm: float) -> pd.DataFrame:
+def extract_features(target_time: datetime.datetime, temp_c: float, precip_mm: float):
     hour = target_time.hour + target_time.minute / 60.0
     dow = target_time.weekday()
     is_weekend = 1 if dow >= 5 else 0
@@ -65,17 +69,26 @@ def extract_features(target_time: datetime.datetime, temp_c: float, precip_mm: f
     sin_h = float(np.sin(2 * np.pi * hour / 24.0))
     cos_h = float(np.cos(2 * np.pi * hour / 24.0))
 
-    data = {
-        "sin_hour": [sin_h],
-        "cos_hour": [cos_h],
-        "day_of_week": [dow],
-        "is_weekend": [is_weekend],
-        "is_rush_hour": [is_rush],
-        "temperature_c": [temp_c],
-        "precipitation_mm": [precip_mm],
-        "rain_intensity": [rain_int]
-    }
-    return pd.DataFrame(data, columns=FEATURE_COLS)
+    if pd is not None:
+        data = {
+            "sin_hour": [sin_h],
+            "cos_hour": [cos_h],
+            "day_of_week": [dow],
+            "is_weekend": [is_weekend],
+            "is_rush_hour": [is_rush],
+            "temperature_c": [temp_c],
+            "precipitation_mm": [precip_mm],
+            "rain_intensity": [rain_int]
+        }
+        return pd.DataFrame(data, columns=FEATURE_COLS)
+
+    return np.array([[sin_h, cos_h, dow, is_weekend, is_rush, temp_c, precip_mm, rain_int]], dtype=float)
+
+
+def _model_input(features):
+    if pd is not None and isinstance(features, pd.DataFrame):
+        return features.to_numpy()
+    return np.asarray(features, dtype=float)
 
 def predict_congestion(
     location_name: str,
@@ -95,7 +108,7 @@ def predict_congestion(
 
     if _model is not None:
         try:
-            proba = _model.predict_proba(features)[0]
+            proba = _model.predict_proba(_model_input(features))[0]
             pred_idx = int(np.argmax(proba))
             category = CLASS_NAMES[pred_idx]
             confidence = float(proba[pred_idx])
@@ -116,7 +129,7 @@ def predict_congestion(
         feat_h = extract_features(t, temp, precip)
         if _model is not None:
             try:
-                p_h = _model.predict_proba(feat_h)[0]
+                p_h = _model.predict_proba(_model_input(feat_h))[0]
                 score = int(round(p_h[0] * 20 + p_h[1] * 55 + p_h[2] * 95))
             except Exception:
                 score = 35 + h
@@ -124,7 +137,7 @@ def predict_congestion(
             score = 35 + h
         trend_probabilities.append(min(max(score, 5), 100))
 
-    is_rush = int(features["is_rush_hour"].iloc[0])
+    is_rush = int(features["is_rush_hour"].iloc[0]) if pd is not None and isinstance(features, pd.DataFrame) else int(features[0, 4])
     attributions = [
         {
             "name": "Diurnal Rush Window",

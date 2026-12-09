@@ -114,8 +114,8 @@ def train_and_evaluate():
     X, y, feature_names = feature_engineering(df)
 
     split_idx = int(len(df) * 0.80)
-    X_train, X_test = X.iloc[:split_idx], X.iloc[split_idx:]
-    y_train, y_test = y.iloc[:split_idx], y.iloc[split_idx:]
+    X_train, X_test = X.iloc[:split_idx].to_numpy(), X.iloc[split_idx:].to_numpy()
+    y_train, y_test = y.iloc[:split_idx].to_numpy(), y.iloc[split_idx:].to_numpy()
 
     print(f"Training set: {len(X_train)} samples, Test set: {len(X_test)} samples", flush=True)
 

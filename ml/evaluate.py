@@ -38,8 +38,8 @@ def evaluate_model():
     X, y, feature_names = feature_engineering(df)
 
     split_idx = int(len(df) * 0.80)
-    X_test = X.iloc[split_idx:]
-    y_test = y.iloc[split_idx:]
+    X_test = X.iloc[split_idx:].to_numpy()
+    y_test = y.iloc[split_idx:].to_numpy()
 
     y_pred = model.predict(X_test)
 

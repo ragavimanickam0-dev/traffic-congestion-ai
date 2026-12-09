@@ -97,6 +97,7 @@ if FRONTEND_DIR.exists():
         app.mount("/css", StaticFiles(directory=str(CSS_DIR)), name="css")
     if JS_DIR.exists():
         app.mount("/js", StaticFiles(directory=str(JS_DIR)), name="js")
+    app.mount("/frontend", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
 
 @app.get("/api/health", tags=["System"])
 def health_check():

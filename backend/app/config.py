@@ -9,10 +9,18 @@ if ENV_FILE.exists():
 else:
     load_dotenv()
 
+IS_SERVERLESS: bool = bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+_DEFAULT_SQLITE_URL: str = (
+    "sqlite:////tmp/traffic_intel.db"
+    if (IS_SERVERLESS or not os.access(BASE_DIR, os.W_OK))
+    else "sqlite:///./traffic_intel.db"
+)
+
+
 class Settings:
-    APP_ENV: str = os.getenv("APP_ENV", "development")
+    APP_ENV: str = os.getenv("APP_ENV", "production" if IS_SERVERLESS else "development")
     APP_NAME: str = os.getenv("APP_NAME", "TrafficIntel AI")
-    DEBUG: bool = os.getenv("DEBUG", "True").lower() in ("true", "1", "yes")
+    DEBUG: bool = os.getenv("DEBUG", "False" if IS_SERVERLESS else "True").lower() in ("true", "1", "yes")
 
     HOST: str = os.getenv("HOST", "127.0.0.1")
     PORT: int = int(os.getenv("PORT", "8000"))
@@ -21,8 +29,11 @@ class Settings:
     ALGORITHM: str = os.getenv("ALGORITHM", "HS256")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
 
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./traffic_intel.db")
-    SQLITE_FALLBACK_URL: str = os.getenv("SQLITE_FALLBACK_URL", "sqlite:///./traffic_intel.db")
+    _raw_db_url: str = os.getenv("DATABASE_URL", _DEFAULT_SQLITE_URL)
+    if IS_SERVERLESS and _raw_db_url.startswith("sqlite:///./"):
+        _raw_db_url = "sqlite:////tmp/" + _raw_db_url[len("sqlite:///./"):]
+    DATABASE_URL: str = _raw_db_url
+    SQLITE_FALLBACK_URL: str = _DEFAULT_SQLITE_URL if IS_SERVERLESS else os.getenv("SQLITE_FALLBACK_URL", _DEFAULT_SQLITE_URL)
 
     CORS_ORIGINS: list[str] = [
         origin.strip()

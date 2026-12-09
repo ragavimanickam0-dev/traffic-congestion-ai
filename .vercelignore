@@ -1,0 +1,14 @@
+.git/
+.env
+*.db
+*.sqlite
+*.sqlite3
+__pycache__/
+*.py[cod]
+ml/data/
+backend/tests/
+start_app.bat
+Dockerfile
+render.yaml
+Procfile
+README.md
