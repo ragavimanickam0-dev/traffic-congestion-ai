@@ -6,8 +6,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -25,18 +26,34 @@ from backend.app.routers import (
     saved_locations,
     analytics
 )
-from backend.app.services.ml_service import ensure_model_ready
+from backend.app.services.ml_service import ensure_model_ready, is_model_loaded
 from backend.scripts.init_db import init_and_seed_db
+
+logger = logging.getLogger("trafficintel.main")
+_db_ready = False
+_startup_error = None
+
+
+def _safe_bootstrap():
+    global _db_ready, _startup_error
+    if _db_ready:
+        return
+    try:
+        ensure_model_ready()
+        Base.metadata.create_all(bind=engine)
+        init_and_seed_db()
+        _db_ready = True
+        _startup_error = None
+    except Exception as exc:
+        _startup_error = str(exc)
+        logger.exception("Non-fatal startup bootstrap error: %s", exc)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    ensure_model_ready()
-    init_and_seed_db()
+    _safe_bootstrap()
     yield
 
-
-Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="TrafficIntel AI - Mobility & Congestion Intelligence API",
@@ -46,6 +63,12 @@ app = FastAPI(
     redoc_url="/redoc",
     lifespan=lifespan
 )
+
+@app.middleware("http")
+async def ensure_ready_middleware(request: Request, call_next):
+    if not _db_ready and request.url.path.startswith("/api"):
+        _safe_bootstrap()
+    return await call_next(request)
 
 cors_kwargs = {
     "allow_methods": ["*"],
@@ -105,7 +128,11 @@ def health_check():
         "status": "healthy",
         "service": settings.APP_NAME,
         "environment": settings.APP_ENV,
-        "active_db": active_db_type
+        "active_db": active_db_type,
+        "db_ready": _db_ready,
+        "model_loaded": is_model_loaded(),
+        "frontend_found": FRONTEND_DIR.exists(),
+        "startup_error": _startup_error
     }
 
 if __name__ == "__main__":

@@ -45,7 +45,7 @@ def load_model_artifacts():
 def ensure_model_ready():
     """Ensure the trained ML model artifact exists and is loaded in memory."""
     load_model_artifacts()
-    if _model is None or not os.path.exists(MODEL_PATH):
+    if (_model is None or not os.path.exists(MODEL_PATH)) and os.access(ARTIFACTS_DIR, os.W_OK):
         try:
             logger.info("ML artifact missing; running ml.train.train_and_evaluate()...")
             from ml.train import train_and_evaluate
@@ -53,6 +53,10 @@ def ensure_model_ready():
             load_model_artifacts()
         except Exception as e:
             logger.warning("Auto-training skipped (%s); heuristic fallback active.", e)
+
+
+def is_model_loaded() -> bool:
+    return _model is not None
 
 
 load_model_artifacts()
