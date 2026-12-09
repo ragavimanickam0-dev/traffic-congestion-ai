@@ -21,7 +21,10 @@ def get_reports(
     if type and isinstance(type, str):
         query = query.filter(CommunityReport.report_type == type)
     if status and isinstance(status, str):
-        query = query.filter(CommunityReport.status == status)
+        if status == "active":
+            query = query.filter(CommunityReport.status.in_(["active", "verified"]))
+        else:
+            query = query.filter(CommunityReport.status == status)
 
     limit_val = int(limit) if isinstance(limit, (int, str)) and str(limit).isdigit() else 50
     return query.order_by(CommunityReport.created_at.desc()).limit(limit_val).all()

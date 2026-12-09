@@ -26,9 +26,13 @@ class Settings:
 
     CORS_ORIGINS: list[str] = [
         origin.strip()
-        for origin in os.getenv("CORS_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000,http://localhost:5500,http://127.0.0.1:5500").split(",")
+        for origin in os.getenv(
+            "CORS_ORIGINS",
+            "http://localhost:8000,http://127.0.0.1:8000,http://localhost:5500,http://127.0.0.1:5500,https://ragavimanickam0-dev.github.io"
+        ).split(",")
         if origin.strip()
     ]
+    CORS_ALLOW_ALL: bool = os.getenv("CORS_ALLOW_ALL", "True").lower() in ("true", "1", "yes")
 
     OPENWEATHER_API_KEY: str = os.getenv("OPENWEATHER_API_KEY", "")
     TOMTOM_API_KEY: str = os.getenv("TOMTOM_API_KEY", "")

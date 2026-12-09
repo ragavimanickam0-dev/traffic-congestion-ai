@@ -6,13 +6,14 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
 from backend.app.config import settings
-from backend.app.database import engine, Base
+from backend.app.database import engine, Base, active_db_type
 from backend.app.routers import (
     auth,
     locations,
@@ -24,6 +25,16 @@ from backend.app.routers import (
     saved_locations,
     analytics
 )
+from backend.app.services.ml_service import ensure_model_ready
+from backend.scripts.init_db import init_and_seed_db
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    ensure_model_ready()
+    init_and_seed_db()
+    yield
+
 
 Base.metadata.create_all(bind=engine)
 
@@ -32,16 +43,22 @@ app = FastAPI(
     description="Production-grade AI platform for urban traffic flow forecasting, route alternatives, and multi-horizon congestion prediction.",
     version="1.2.0",
     docs_url="/docs",
-    redoc_url="/redoc"
+    redoc_url="/redoc",
+    lifespan=lifespan
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS or ["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+cors_kwargs = {
+    "allow_methods": ["*"],
+    "allow_headers": ["*"],
+}
+if settings.CORS_ALLOW_ALL:
+    cors_kwargs["allow_origin_regex"] = r"https?://.*"
+    cors_kwargs["allow_credentials"] = True
+else:
+    cors_kwargs["allow_origins"] = settings.CORS_ORIGINS or ["*"]
+    cors_kwargs["allow_credentials"] = "*" not in (settings.CORS_ORIGINS or [])
+
+app.add_middleware(CORSMiddleware, **cors_kwargs)
 
 app.include_router(auth.router, prefix="/api")
 app.include_router(locations.router, prefix="/api")
@@ -62,12 +79,17 @@ if FRONTEND_DIR.exists():
     async def serve_index():
         return FileResponse(FRONTEND_DIR / "index.html")
 
+    @app.get("/favicon.ico", include_in_schema=False)
+    async def favicon():
+        return Response(status_code=204)
+
     @app.get("/{page_name}.html", include_in_schema=False)
     async def serve_page(page_name: str):
-        page_file = FRONTEND_DIR / f"{page_name}.html"
+        safe_name = Path(page_name).name
+        page_file = FRONTEND_DIR / f"{safe_name}.html"
         if page_file.exists():
             return FileResponse(page_file)
-        return FileResponse(FRONTEND_DIR / "index.html")
+        raise HTTPException(status_code=404, detail="Page not found")
 
     CSS_DIR = FRONTEND_DIR / "css"
     JS_DIR = FRONTEND_DIR / "js"
@@ -82,7 +104,7 @@ def health_check():
         "status": "healthy",
         "service": settings.APP_NAME,
         "environment": settings.APP_ENV,
-        "active_db": getattr(engine, "name", "sqlite")
+        "active_db": active_db_type
     }
 
 if __name__ == "__main__":

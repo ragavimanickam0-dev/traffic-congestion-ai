@@ -52,3 +52,9 @@ python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 Open your browser and navigate to:
 - **Application**: [http://127.0.0.1:8000/](http://127.0.0.1:8000/)
 - **Interactive OpenAPI Documentation**: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+
+### 24/7 Cloud Deployment (Frontend + Backend Connected)
+GitHub Pages only serves static HTML/CSS/JS files and cannot execute the Python FastAPI backend or ML model. To keep the full-stack application live anytime:
+- **1-Click Deploy on Render:** [Deploy to Render](https://render.com/deploy?repo=https://github.com/ragavimanickam0-dev/traffic-congestion-ai) (uses `render.yaml` to build the ML model, seed the database, and serve both `/api` and `frontend/` together).
+- **GitHub Pages + Remote Backend:** Append `?api=https://<your-backend-url>` to your GitHub Pages URL or enter your backend URL in the top connection bar.
+

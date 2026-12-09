@@ -37,6 +37,20 @@ def load_model_artifacts():
         except Exception as e:
             logger.error("Failed to load model metadata: %s", e)
 
+
+def ensure_model_ready():
+    """Ensure the trained ML model artifact exists and is loaded in memory."""
+    load_model_artifacts()
+    if _model is None or not os.path.exists(MODEL_PATH):
+        try:
+            logger.info("ML artifact missing; running ml.train.train_and_evaluate()...")
+            from ml.train import train_and_evaluate
+            train_and_evaluate()
+            load_model_artifacts()
+        except Exception as e:
+            logger.warning("Auto-training skipped (%s); heuristic fallback active.", e)
+
+
 load_model_artifacts()
 
 CLASS_NAMES = ["LOW", "MODERATE", "HIGH"]

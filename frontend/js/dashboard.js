@@ -221,7 +221,8 @@ function setupDashboardControls() {
   const sidebarToggle = document.getElementById('sidebarToggle');
   const appSidebar = document.getElementById('appSidebar');
 
-  if (sidebarToggle && appSidebar) {
+  if (sidebarToggle && appSidebar && !sidebarToggle.dataset.bound) {
+    sidebarToggle.dataset.bound = 'true';
     sidebarToggle.addEventListener('click', () => {
       appSidebar.classList.toggle('show');
     });

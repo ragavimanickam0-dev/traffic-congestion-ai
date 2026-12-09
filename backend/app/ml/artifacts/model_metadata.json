@@ -1,0 +1,105 @@
+{
+  "version": "1.2.0",
+  "algorithm": "RandomForestClassifier",
+  "trained_at": "2026-12-09T10:19:11.114512",
+  "total_samples": 10000,
+  "test_samples": 2000,
+  "baseline_accuracy": 0.3665,
+  "accuracy": 0.7205,
+  "f1_macro": 0.7284,
+  "f1_weighted": 0.7241,
+  "confusion_matrix": [
+    [
+      393,
+      271,
+      4
+    ],
+    [
+      87,
+      607,
+      39
+    ],
+    [
+      0,
+      158,
+      441
+    ]
+  ],
+  "classification_report": {
+    "Low": {
+      "precision": 0.81875,
+      "recall": 0.5883233532934131,
+      "f1-score": 0.6846689895470384,
+      "support": 668.0
+    },
+    "Moderate": {
+      "precision": 0.5859073359073359,
+      "recall": 0.8281036834924966,
+      "f1-score": 0.686263425664217,
+      "support": 733.0
+    },
+    "High": {
+      "precision": 0.9111570247933884,
+      "recall": 0.7362270450751253,
+      "f1-score": 0.814404432132964,
+      "support": 599.0
+    },
+    "accuracy": 0.7205,
+    "macro avg": {
+      "precision": 0.7719381202335748,
+      "recall": 0.717551360620345,
+      "f1-score": 0.7284456157814064,
+      "support": 2000.0
+    },
+    "weighted avg": {
+      "precision": 0.7610890675356584,
+      "recall": 0.7205,
+      "f1-score": 0.7241091154384691,
+      "support": 2000.0
+    }
+  },
+  "feature_importances": [
+    {
+      "name": "day_of_week",
+      "importance": 0.2514
+    },
+    {
+      "name": "is_rush_hour",
+      "importance": 0.2358
+    },
+    {
+      "name": "is_weekend",
+      "importance": 0.1424
+    },
+    {
+      "name": "sin_hour",
+      "importance": 0.1044
+    },
+    {
+      "name": "precipitation_mm",
+      "importance": 0.091
+    },
+    {
+      "name": "cos_hour",
+      "importance": 0.0696
+    },
+    {
+      "name": "temperature_c",
+      "importance": 0.0579
+    },
+    {
+      "name": "rain_intensity",
+      "importance": 0.0474
+    }
+  ],
+  "feature_names": [
+    "sin_hour",
+    "cos_hour",
+    "day_of_week",
+    "is_weekend",
+    "is_rush_hour",
+    "temperature_c",
+    "precipitation_mm",
+    "rain_intensity"
+  ]
+}
