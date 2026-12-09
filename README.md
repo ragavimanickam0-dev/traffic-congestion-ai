@@ -50,8 +50,8 @@ flowchart TD
 python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 Open your browser and navigate to:
-- **Application**: [http://127.0.0.1:8000/](http://127.0.0.1:8000/)
-- **Interactive OpenAPI Documentation**: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+Application: http://127.0.0.1:8000/ (200 OK)
+Interactive OpenAPI Documentation: http://127.0.0.1:8000/docs (200 OK)
 
 ### 24/7 Cloud Deployment (Frontend + Backend Connected)
 GitHub Pages only serves static HTML/CSS/JS files and cannot execute the Python FastAPI backend or ML model. To keep the full-stack application live anytime:
